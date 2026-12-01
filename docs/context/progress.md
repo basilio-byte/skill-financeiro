@@ -1919,7 +1919,14 @@ O MCP conectou na claude.ai (cabeçalho `x-api-key`). `estado_do_sistema` mostro
   iguais ao Panorama, todos ao centavo; ponta a ponta com Conexa falso (o código anterior reproduz o incidente: DONE e 934
   de 954 linhas apagadas; o novo falha sem tocar no banco); 11/11 mutações acusadas; testes 938 → 977; `tsc` e build ok.
 - **Custo:** um mês inteiro passa de ~25 s para 70 a 106 s (contagem + ~10 páginas), sequencial de propósito.
-- **Pendente do usuário:** commit/push e deploy. Depois: novembro se refaz no primeiro tick; outubro precisa de UM
-  reprocessamento (avisar antes: recategoriza com as regras de hoje) ou da importação manual com os arquivos completos
-  gerados em 11/11. Conferir os campos de mês no ClickUp. A importação manual pela tela do Conexa ficou limitada a uma
-  página (no máximo 100 linhas) — pendência registrada no ADR-0036.
+- **Em produção no mesmo dia:** commit `e9ec8a6` (push a pedido) → imagem do GHCR verde → deploy no Easypanel pelo
+  usuário. A primeira rodada automática depois do boot (46 s) trouxe novembro inteiro: 380 cobranças, R$ 119.275,03,
+  conferência 0,00. Outubro foi reprocessado uma vez com o aval do usuário (`disparar_sincronizacao` de 01 a 31/10 pelo
+  MCP; o cliente desistiu de esperar e a rodada seguiu no servidor: 110 s, 954 cobranças, R$ 327.580,71, conferência
+  0,00, 0 conflitos). Panorama conferido: outubro R$ 327.580,71, novembro R$ 119.275,03, julho/agosto/setembro intactos.
+  A importação manual não foi necessária.
+- **Ainda aberto:** (1) o campo "Outubro" no ClickUp — o push só envia o mês corrente e não há como reenviar um mês
+  passado pelo painel; se o corte do Conexa começou antes de 31/10, ficou com valor cortado (conferir; novembro já foi
+  reenviado certo); (2) a importação manual pela tela do Conexa ficou limitada a uma página (no máximo 100 linhas);
+  (3) scripts de diagnóstico ainda com o download antigo; (4) leitura de `<c/>` autofechada no `reader.ts` (sem impacto
+  hoje). Todos registrados no ADR-0036.

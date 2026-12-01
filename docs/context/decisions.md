@@ -2204,8 +2204,8 @@ automaticamente" reclassifica com todas as linhas da fatura enquanto a lista cla
 **O Conexa passou a PAGINAR o export de Contas a Receber: download página a página CONFERIDO com o total da grade, e
 freio de queda líquida na gravação.**
 
-**Data:** 2026-11-11 · **Status:** implementado e validado (testes, ponta a ponta local e ao vivo só leitura); commit,
-push e deploy pendentes do usuário.
+**Data:** 2026-11-11 · **Status:** em produção desde 11/11/2026 (commit `e9ec8a6`, deploy às ~21:56 UTC); outubro e
+novembro reparados no mesmo dia — ver "Em produção".
 
 ### Contexto — o incidente
 
@@ -2277,11 +2277,27 @@ push e deploy pendentes do usuário.
   intacto; importação confirmada passa; o reparo volta ao total. O código ANTERIOR, no mesmo Conexa falso, conclui DONE e
   apaga 934 de 954 linhas.
 
+### Em produção (11/11/2026)
+
+- Commit `e9ec8a6` (push a pedido do usuário) → imagem do GHCR verde (21:53 UTC) → deploy no Easypanel pelo usuário.
+- **Novembro:** a primeira rodada automática depois do boot (21:56:43 → 21:57:29 UTC, 46 s) trouxe 380 cobranças,
+  R$ 119.275,03, conferência 0,00 (421 linhas novas) — o mesmo número medido ao vivo antes do deploy.
+- **Outubro:** reprocessado uma vez, com o aval do usuário, por `disparar_sincronizacao` de 01 a 31/10 com
+  `confirmarMesFechado`. O cliente do MCP desistiu de esperar (esperado: passa de 1 min) e a rodada seguiu no servidor
+  (21:58:50 → 22:00:40 UTC, 110 s): 954 cobranças, R$ 327.580,71, conferência 0,00, 1.040 linhas novas, 45 atualizadas,
+  0 conflitos. As linhas de outubro já tinham sido apagadas pelo incidente, então reprocessar foi, na prática, recriá-las.
+- **Panorama conferido:** outubro R$ 327.580,71 (Sem Categoria R$ 116,32), novembro R$ 119.275,03; julho, agosto e
+  setembro intactos; diagnóstico "saudável". A importação manual não foi necessária.
+
 ### Consequências e pendências
 
-- **Reparo de produção (depois do deploy):** novembro se refaz no primeiro tick automático (mês corrente); outubro precisa
-  ser reprocessado uma vez — `disparar_sincronizacao` de 2026-10-01 a 2026-10-31 com `confirmarMesFechado`, ou a
-  importação manual com os arquivos completos. Reprocessar recategoriza com as regras de hoje.
+- **Reparo de produção: feito em 11/11** (acima). Num próximo incidente do mesmo tipo: o mês corrente se refaz no
+  primeiro tick depois da correção; um mês FECHADO precisa de um reprocessamento (`disparar_sincronizacao` com
+  `confirmarMesFechado`, avisando antes que recategoriza com as regras de hoje) ou da importação manual.
+- **Outubro no ClickUp (aberto):** o push só envia o mês CORRENTE e não existe ação para reenviar um mês passado
+  (ADR-0027: "o push só roda para o mês corrente"). Se o corte do Conexa começou antes de 31/10, o campo "Outubro" das tasks
+  ficou com o valor cortado da última rodada de outubro. Novembro já foi reenviado certo. Conferir no ClickUp; corrigir
+  exige ação manual lá ou uma função nova de reenvio.
 - **A importação manual (plano B, ADR-0034) também foi afetada:** o "Exportar" da tela do Conexa entrega só a página
   visível (no máximo 100 linhas), e a importação aceita UM arquivo de CR. Um mês inteiro (~950) não sai inteiro da tela.
   Até a importação aceitar várias páginas, o arquivo completo tem de ser gerado pelo próprio sistema (como foi feito para
