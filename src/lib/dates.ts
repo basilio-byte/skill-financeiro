@@ -11,7 +11,7 @@ import {
   startOfWeek,
   startOfYear,
 } from "date-fns";
-import { toZonedTime } from "date-fns-tz";
+import { formatInTimeZone, toZonedTime } from "date-fns-tz";
 
 /**
  * Datas e períodos com fuso de referência (Natal/RN = America/Fortaleza, UTC-3).
@@ -46,9 +46,36 @@ export interface PeriodBounds {
   label: string;
 }
 
-/** Data/hora "agora" já convertida para o fuso do app. */
+/**
+ * Data/hora "agora" já convertida para o fuso do app, nos campos LOCAIS do Date (`getFullYear()`,
+ * `getDate()`, `getHours()` e as funções do date-fns, que leem esses campos). Serve para contas de
+ * calendário. NÃO leia `getUTC*()` deste valor nem compare o `getTime()` dele com uma data do banco: isso
+ * só dá certo com o processo em UTC. Para essas comparações use `agoraNoRelogioDoApp()`.
+ */
 export function nowInAppTz(): Date {
   return toZonedTime(new Date(), APP_TZ);
+}
+
+/**
+ * "Agora" como RELÓGIO DE PAREDE do fuso do app, escrito nos campos UTC: às 23:30 de 31/12 em Natal devolve
+ * `2026-12-31T23:30:00.000Z`, seja qual for o fuso do PROCESSO. É a forma comparável com as datas puras do
+ * banco (`@db.Date` = meia-noite UTC do dia-calendário), com `keyToUtcDate()` e com `getUTC*()`.
+ *
+ * Por que existe (auditoria da virada do ano, dezembro/2026): o fim da janela da rodada automática, o
+ * limite "nunca aceitar data de crédito futura", o ritmo das metas, os alertas da importação e o ano/mês
+ * padrão da tela Metas usavam `nowInAppTz()` desse jeito, o que só coincide com o relógio de parede
+ * quando o processo roda em UTC (o Docker de produção roda). Com o servidor em outro fuso, tudo isso
+ * ficava deslocado pela diferença de fuso: com TZ=America/Fortaleza, nas últimas 3 h de 31/12 a tela
+ * Metas já abria em 2027 e a janela da rodada de dezembro terminava em 01/01, reivindicando janeiro em
+ * `mesesNoIntervalo`. Em UTC o valor é idêntico ao de `nowInAppTz()` (travado por teste em
+ * virada-de-ano.test.ts), então a produção não muda.
+ *
+ * Não usa `toZonedTime` + campos locais: perto de mudança de horário de verão do fuso do PROCESSO, uma
+ * hora de parede do app pode não existir localmente e sair deslocada. `formatInTimeZone` não passa pelo
+ * fuso do processo. `instante` existe para teste.
+ */
+export function agoraNoRelogioDoApp(instante: Date = new Date()): Date {
+  return new Date(`${formatInTimeZone(instante, APP_TZ, "yyyy-MM-dd'T'HH:mm:ss.SSS")}Z`);
 }
 
 /** 'yyyy-MM-dd' de uma data-calendário no fuso do app. */

@@ -1,4 +1,4 @@
-import type { PeriodBounds, PeriodKind } from "@/lib/dates";
+import { agoraNoRelogioDoApp, type PeriodBounds, type PeriodKind } from "@/lib/dates";
 import type { MetaGranularidade } from "@prisma/client";
 
 /**
@@ -65,6 +65,16 @@ export function trimestreDaData(d: Date): string {
 /** "yyyy-MM" de uma data (UTC), para agrupar linhas por mês civil. */
 export function mesDaData(d: Date): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/**
+ * Ano, trimestre ("2026-Q4") e mês ("2026-12") de HOJE no fuso do app: os padrões da tela Metas.
+ * Lê `getUTC*` do relógio de parede em UTC (`agoraNoRelogioDoApp`), nunca de `nowInAppTz()`: com o
+ * processo fora de UTC, este segundo abria a tela no ano seguinte nas últimas horas de 31/12.
+ * `agora` existe para teste.
+ */
+export function periodoCorrenteDasMetas(agora: Date = agoraNoRelogioDoApp()): { ano: number; trimestre: string; mes: string } {
+  return { ano: agora.getUTCFullYear(), trimestre: trimestreDaData(agora), mes: mesDaData(agora) };
 }
 
 /**

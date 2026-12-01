@@ -5,8 +5,7 @@ import { requireUser } from "@/lib/auth/session";
 import { formatBRL } from "@/lib/money";
 import { Card, SectionTitle } from "@/components/ui";
 import { DefinirMetaForm, RemoverMetaForm } from "@/components/metas-form";
-import { nowInAppTz } from "@/lib/dates";
-import { trimestreDaData, mesDaData } from "@/lib/metas/periodo";
+import { periodoCorrenteDasMetas } from "@/lib/metas/periodo";
 import { PageHeader } from "@/components/page-header";
 import { Dica } from "@/components/dica";
 
@@ -44,8 +43,9 @@ function formatPeriodoChave(granularidade: "MES" | "TRIMESTRE", periodoChave: st
 export default async function MetasPage({ searchParams }: { searchParams: Promise<{ ano?: string }> }) {
   const [user, sp] = await Promise.all([requireUser(), searchParams]);
 
-  const agora = nowInAppTz();
-  const anoCorrente = agora.getUTCFullYear();
+  // Ano/trimestre/mês de hoje no fuso do app, independente do fuso do servidor (ver periodoCorrenteDasMetas).
+  const hoje = periodoCorrenteDasMetas();
+  const anoCorrente = hoje.ano;
   const ano = /^\d{4}$/.test(sp.ano ?? "") ? Number(sp.ano) : anoCorrente;
   // O padrão do formulário "Definir meta" segue o ANO QUE ESTÁ SENDO VISTO
   // (não o ano real de hoje) — mesmo motivo da janela de navegação abaixo:
@@ -54,9 +54,9 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
   // hoje. O trimestre/mês-padrão só reflete o valor real quando o ano visto
   // é o ano corrente; para qualquer outro ano não existe "período atual",
   // então cai em Q1 / Janeiro.
-  const trimestreNumeroPadrao = ano === anoCorrente ? trimestreDaData(agora).split("-Q")[1] : "1";
+  const trimestreNumeroPadrao = ano === anoCorrente ? hoje.trimestre.split("-Q")[1] : "1";
   const anoTrimestrePadrao = `${ano}-Q${trimestreNumeroPadrao}`;
-  const mesNumeroPadrao = ano === anoCorrente ? mesDaData(agora).split("-")[1] : "01";
+  const mesNumeroPadrao = ano === anoCorrente ? hoje.mes.split("-")[1] : "01";
   const anoMesPadrao = `${ano}-${mesNumeroPadrao}`;
 
   const escopos = await prisma.metaEscopo.findMany({

@@ -2309,3 +2309,52 @@ novembro reparados no mesmo dia — ver "Em produção".
 - **Registrado, não alterado:** a leitura errada de `<c/>` autofechada em `reader.ts` (sem impacto hoje); os scripts
   `scripts/conferencia-completa.mjs` e `scripts/diagnostico-residuo-motor.mjs` têm cópia própria do download ANTIGO (sem
   paginação) — hoje veriam o CR cortado; não usar sem portar a paginação.
+
+## ADR-0037
+
+**O "agora" comparado com datas do banco passa a ser o relógio de parede do app escrito em UTC
+(`agoraNoRelogioDoApp`), e a virada do ano ganha teste permanente em 5 fusos do servidor.**
+
+**Data:** 2026-12-01 · **Status:** implementado e verificado, ainda NÃO commitado. Com o processo em UTC (a produção) o
+comportamento não muda.
+
+### Contexto
+
+- Pergunta do usuário em 01/12: o painel atravessa a virada do ano e segue por vários anos? Em produção (UTC), sim:
+  simulação com relógio congelado e as funções chamadas SEM argumento (como a produção chama), viradas de 2027 a 2045 e
+  fevereiro bissexto de 2028; suíte inteira com o relógio em 01/01/2027, 05/01/2027 e 15/06/2031. A única falha
+  (`exportacao/revisao.test.ts`, "o prazo conta do INÍCIO") também falha com a data de HOJE congelada: o teste mede um
+  prazo e precisa do relógio andando. Não é defeito de calendário.
+- Achado: `nowInAppTz()` devolve o relógio do app nos campos LOCAIS do `Date`. Seis pontos liam `getUTC*()` dele ou
+  comparavam o `getTime()` dele com datas `@db.Date`, o que só é certo com o PROCESSO em UTC: o fim da janela da rodada
+  automática (filtro do Conexa, coluna `periodoFim`, `mesesNoIntervalo`), o limite "nunca aceitar Data de Crédito futura"
+  (`preparar.ts`), os alertas da importação manual, o ritmo esperado das metas (Panorama, MCP e exportação) e o
+  ano/trimestre/mês padrão da tela Metas. Medido com o comportamento antigo reinjetado e TZ=America/Fortaleza: nas
+  últimas 3 h de 31/12 a tela Metas abria em 2027, a rodada de dezembro terminava em 01/01 (reivindicando janeiro) e uma
+  Data de Crédito de 01/01 entrava como receita de dezembro. O mesmo deslocamento valia no fim de todo dia e de todo mês.
+
+### Decisões
+
+1. `agoraNoRelogioDoApp()` (dates.ts): o relógio de parede do app nos campos UTC, via `formatInTimeZone`, que não passa
+   pelo fuso do processo (nem pelos buracos de horário de verão dele). Em UTC é idêntico ao valor antigo.
+2. Usado nos seis pontos acima. `nowInAppTz()` continua nas contas de calendário em campos locais (`getPeriodBounds`,
+   `periodoCorrente` do ClickUp, carência), que já eram corretas em qualquer fuso. Novo `periodoCorrenteDasMetas()`
+   (metas/periodo.ts) para a tela Metas.
+3. `computeAutoSyncWindow(referencia)` com referência explícita (só testes) não mudou: `periodoFim` continua sendo a
+   referência crua.
+4. Sem `ENV TZ` no Dockerfile: o código deixou de depender do fuso do processo.
+
+### Verificação
+
+- `src/lib/virada-de-ano.test.ts` (136 testes): processo em UTC, America/Fortaleza, America/Sao_Paulo,
+  America/Los_Angeles e Asia/Tokyo; relógio congelado; inclui uma rodada de verdade (`prepararRodada`) às 23:30 de 31/12
+  com crédito em 01/01, e a equivalência com o valor antigo em UTC (a cada 7 min ao longo da virada + instantes até 2045).
+- Comparador provado: com o comportamento antigo reinjetado, 99 testes falham, todos fora de UTC; UTC passa inteiro.
+- Suíte 977 → 1.113, verde no fuso desta máquina (America/Los_Angeles), em UTC e em America/Fortaleza; `tsc` e
+  `next build` ok.
+
+### Fora do código (levado ao usuário em 01/12, decisão dele)
+
+- ClickUp: os 12 campos de mês não têm ano. A partir de 01/01/2027 cada mês sobrescreve no campo o valor de 2026; o
+  histórico continua no painel (`ClickUpPushLog` e /exportar → ClickUp).
+- Metas de 2027 ainda não cadastradas (em 01/12/2026): o Panorama mostra o realizado sem meta até alguém cadastrar.

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { buildOverview } from "@/lib/reports/overview";
 import { buildMetas } from "@/lib/metas/metas";
 import { MetasPanel } from "@/components/metas-panel";
-import { APP_TZ, PERIOD_KINDS, comInicialMaiuscula, nowInAppTz, type PeriodKind } from "@/lib/dates";
+import { APP_TZ, PERIOD_KINDS, agoraNoRelogioDoApp, comInicialMaiuscula, type PeriodKind } from "@/lib/dates";
 import { formatBRL, formatPercent } from "@/lib/money";
 import { Card, SectionTitle } from "@/components/ui";
 import { KpiCard, KpiStrip } from "@/components/kpi-card";
@@ -49,9 +49,10 @@ export default async function PanoramaPage({
   const kind: PeriodKind = (VALID_KINDS as string[]).includes(sp.g ?? "") ? (sp.g as PeriodKind) : "month";
 
   const report = await buildOverview(kind, sp.ref);
-  // `nowInAppTz()` já devolve o instante ajustado ao fuso do app — passar adiante
-  // sem re-fusar (ver o bug crítico de fuso duplo em auto-sync-window.ts).
-  const metas = await buildMetas(report.periodo, nowInAppTz());
+  // O ritmo esperado compara `agora` com os limites do período (datas puras em UTC): precisa do relógio
+  // de parede em UTC, não de `nowInAppTz()` — ver `agoraNoRelogioDoApp` (dates.ts). Já vem no fuso do app:
+  // não re-fusar (ver o bug crítico de fuso duplo em auto-sync-window.ts).
+  const metas = await buildMetas(report.periodo, agoraNoRelogioDoApp());
 
   return (
     <div className="flex flex-col gap-6">

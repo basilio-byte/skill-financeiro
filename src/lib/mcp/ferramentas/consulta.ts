@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getEnv, hasConexaApiToken, hasConexaWebCredentials } from "@/lib/env";
-import { getPeriodBounds, keyToUtcDate, nowInAppTz, todayKey, type PeriodKind } from "@/lib/dates";
+import { agoraNoRelogioDoApp, getPeriodBounds, keyToUtcDate, todayKey, type PeriodKind } from "@/lib/dates";
 import { buildOverview } from "@/lib/reports/overview";
 import { buildMetas } from "@/lib/metas/metas";
 import { listarConflitos } from "@/lib/categorization/conflitos";
@@ -441,7 +441,7 @@ const consultarMetas = ferramenta({
   executar: async (a) => {
     if (a.referencia) paraData(a.referencia);
     const periodo = getPeriodBounds(a.granularidade, a.referencia);
-    return { periodo: periodo.label, metas: await buildMetas(periodo, nowInAppTz()) };
+    return { periodo: periodo.label, metas: await buildMetas(periodo, agoraNoRelogioDoApp()) };
   },
 });
 

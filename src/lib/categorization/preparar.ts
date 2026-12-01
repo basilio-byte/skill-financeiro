@@ -1,4 +1,4 @@
-import { nowInAppTz } from "@/lib/dates";
+import { agoraNoRelogioDoApp } from "@/lib/dates";
 import { readXlsxAsObjects } from "@/lib/xlsx/reader";
 import { parseContasReceberRows, parseListarVendasRows } from "@/lib/categorization/parse-exports";
 import { categorizeInvoices } from "@/lib/categorization/categorize-invoices";
@@ -52,7 +52,9 @@ export function prepararRodada(params: {
   // o automático — que nunca pede além de agora por construção — nem um
   // manual/API que peça um período mal calculado). O fetch em si pode ser
   // mais largo que isso (inofensivo); só a ACEITAÇÃO da data é limitada.
-  const agora = params.agora ?? nowInAppTz();
+  // Relógio de parede em UTC (comparável com a Data Crédito `@db.Date`), não `nowInAppTz()`: ver
+  // `agoraNoRelogioDoApp` (dates.ts).
+  const agora = params.agora ?? agoraNoRelogioDoApp();
   const periodoFimEfetivo = params.periodoFim.getTime() < agora.getTime() ? params.periodoFim : agora;
 
   const crRowsAll = parseContasReceberRows(

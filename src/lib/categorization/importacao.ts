@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db";
-import { nowInAppTz } from "@/lib/dates";
+import { agoraNoRelogioDoApp } from "@/lib/dates";
 import { money, roundMoney, sum, toAmountString, ZERO, type Money } from "@/lib/money";
 import { mesDoCreditoOuSentinela, mesesNoIntervalo } from "@/lib/categorization/mes-credito";
 import { chaveLinhaCompleta, planejarLimpeza } from "@/lib/categorization/orfas";
@@ -208,7 +208,7 @@ export async function gerarPrevia(p: {
   const alertas = montarAlertas({
     inicio: p.periodoInicio,
     fim: p.periodoFim,
-    hoje: nowInAppTz(),
+    hoje: agoraNoRelogioDoApp(), // os alertas comparam com datas puras e leem getUTC*: ver dates.ts
     faturasAceitas: crRows.length,
     conferencia: diferencaConferencia,
     removidas: removidasLinhas.length,

@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
-import { getPeriodBounds, nowInAppTz, todayKey, type PeriodBounds } from "@/lib/dates";
+import { agoraNoRelogioDoApp, getPeriodBounds, todayKey, type PeriodBounds } from "@/lib/dates";
 import { buildMetas } from "@/lib/metas/metas";
 import { money, toAmountString, ZERO } from "@/lib/money";
 import { entregarAsync } from "./empacotar";
@@ -29,7 +29,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 export async function gerarExportacaoMetas(pedido: PedidoMetas, usuario: UsuarioExport, formato: Formato = "xlsx"): Promise<ResultadoExportacao> {
   const agora = new Date();
-  const agoraApp = nowInAppTz();
+  const agoraApp = agoraNoRelogioDoApp(); // ritmo das metas: relógio de parede em UTC (ver dates.ts)
   const hoje = todayKey();
 
   const escoposDb = await prisma.metaEscopo.findMany({

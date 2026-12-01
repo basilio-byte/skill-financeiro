@@ -1,5 +1,5 @@
 import { toZonedTime } from "date-fns-tz";
-import { APP_TZ, getPeriodBounds, keyToUtcDate, nowInAppTz, shiftPeriodKey } from "@/lib/dates";
+import { APP_TZ, agoraNoRelogioDoApp, getPeriodBounds, keyToUtcDate, nowInAppTz, shiftPeriodKey } from "@/lib/dates";
 
 /**
  * Janela da sincronização automática: mês corrente (dia 1 até agora, no fuso
@@ -21,7 +21,10 @@ import { APP_TZ, getPeriodBounds, keyToUtcDate, nowInAppTz, shiftPeriodKey } fro
  * chama `nowInAppTz()` internamente, uma única vez.
  */
 export function computeAutoSyncWindow(referencia?: Date): { periodoInicio: Date; periodoFim: Date } {
-  const agora = referencia ?? nowInAppTz();
+  // `periodoFim` vai para o filtro do Conexa (`getUTC*`), para a coluna `@db.Date` da rodada e para
+  // `mesesNoIntervalo`: precisa ser o relógio de parede em UTC, não `nowInAppTz()` — ver
+  // `agoraNoRelogioDoApp` (dates.ts). Em UTC os dois coincidem.
+  const agora = referencia ?? agoraNoRelogioDoApp();
   const periodo = referencia ? getPeriodBounds("month", referencia) : getPeriodBounds("month");
   return {
     periodoInicio: periodo.fromDate,

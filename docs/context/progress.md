@@ -1930,3 +1930,19 @@ O MCP conectou na claude.ai (cabeçalho `x-api-key`). `estado_do_sistema` mostro
   reenviado certo); (2) a importação manual pela tela do Conexa ficou limitada a uma página (no máximo 100 linhas);
   (3) scripts de diagnóstico ainda com o download antigo; (4) leitura de `<c/>` autofechada no `reader.ts` (sem impacto
   hoje). Todos registrados no ADR-0036.
+
+## 2026-12-01 — Virada do ano auditada + "agora" independente do fuso do servidor (ADR-0037)
+- **Pergunta do usuário:** o painel funciona depois da virada do ano e por vários anos? Em produção, sim. Conferido na
+  virada nov→dez real (dezembro a cada 15 min + carência de novembro, sem falha), em simulação de relógio das viradas de
+  2027 a 2045 e com a suíte inteira rodando com o relógio em 2027 e 2031.
+- **Achado e correção:** seis pontos comparavam `nowInAppTz()` com datas do banco, o que só é certo com o servidor em
+  UTC. Novo `agoraNoRelogioDoApp()` (dates.ts) e `periodoCorrenteDasMetas()` (metas/periodo.ts). Em UTC o valor é
+  idêntico ao antigo; em outro fuso, deixa de errar nas últimas horas de cada dia/mês/ano.
+- **Arquivos:** novo `src/lib/virada-de-ano.test.ts`; alterados `lib/dates.ts`, `lib/metas/periodo.ts`,
+  `lib/scheduler/auto-sync-window.ts`, `lib/categorization/preparar.ts`, `lib/categorization/importacao.ts`,
+  `lib/mcp/ferramentas/consulta.ts`, `lib/exportacao/metas.ts`, `app/(dashboard)/page.tsx` e
+  `app/(dashboard)/metas/page.tsx`.
+- **Validação:** 136 testes novos em 5 fusos do servidor; com o defeito reinjetado falham 99 (todos fora de UTC); suíte
+  977 → 1.113 verde em 3 fusos; `tsc` e build ok. Não commitado.
+- **Pendências do usuário:** ClickUp sem dimensão de ano (sobrescreve os campos de 2026 a partir de 01/01/2027) e metas
+  de 2027 não cadastradas.
