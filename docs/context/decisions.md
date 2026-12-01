@@ -2315,13 +2315,13 @@ novembro reparados no mesmo dia — ver "Em produção".
 **O "agora" comparado com datas do banco passa a ser o relógio de parede do app escrito em UTC
 (`agoraNoRelogioDoApp`), e a virada do ano ganha teste permanente em 5 fusos do servidor.**
 
-**Data:** 2026-12-01 · **Status:** implementado e verificado, ainda NÃO commitado. Com o processo em UTC (a produção) o
-comportamento não muda.
+**Data:** 2026-12-01 · **Status:** em produção desde 01/12/2026 (commit `929b321`, contêiner no ar às 19:32 UTC).
+⚠ A produção NÃO roda em UTC (ver "Em produção"): o defeito corrigido aqui estava ATIVO, não era hipotético.
 
 ### Contexto
 
-- Pergunta do usuário em 01/12: o painel atravessa a virada do ano e segue por vários anos? Em produção (UTC), sim:
-  simulação com relógio congelado e as funções chamadas SEM argumento (como a produção chama), viradas de 2027 a 2045 e
+- Pergunta do usuário em 01/12: o painel atravessa a virada do ano e segue por vários anos? Sim, nas contas de
+  calendário: simulação com relógio congelado e as funções chamadas SEM argumento (como a produção chama), viradas de 2027 a 2045 e
   fevereiro bissexto de 2028; suíte inteira com o relógio em 01/01/2027, 05/01/2027 e 15/06/2031. A única falha
   (`exportacao/revisao.test.ts`, "o prazo conta do INÍCIO") também falha com a data de HOJE congelada: o teste mede um
   prazo e precisa do relógio andando. Não é defeito de calendário.
@@ -2352,6 +2352,27 @@ comportamento não muda.
 - Comparador provado: com o comportamento antigo reinjetado, 99 testes falham, todos fora de UTC; UTC passa inteiro.
 - Suíte 977 → 1.113, verde no fuso desta máquina (America/Los_Angeles), em UTC e em America/Fortaleza; `tsc` e
   `next build` ok.
+
+### Em produção (conferido depois do deploy, 01/12/2026)
+
+- **A versão certa subiu:** contêiner único com `org.opencontainers.image.revision` = `929b321`, criado às 19:32:22 UTC;
+  a rodada de boot (19:32:29) concluiu com conferência 0,00 e o mesmo total de dezembro da rodada anterior (R$ 9.937,46).
+- **A produção roda num fuso UTC-3, não em UTC** (a premissa deste ADR antes do deploy estava errada; o Dockerfile não
+  define TZ, então ela vem da configuração do serviço). Duas provas independentes:
+  1. Na noite de 30/11, das 00:00 às 02:52 UTC (21h às 23h52 de Natal), as rodadas de novembro foram gravadas com o
+     período "2026-11-01..2026-12-01" e o total da RODADA subiu de R$ 371.988,52 (23:44 UTC) para R$ 378.244,14–378.849,36,
+     porque créditos datados de 01/12 foram aceitos antes da hora. A rodada de dezembro só começou às 03:07 UTC (00h07 de
+     Natal), com R$ 6.158,72.
+  2. O ritmo esperado das metas (MCP `consultar_metas`) deu 2,5% (mês) e 67,1% (trimestre) às 18:23 UTC com o código
+     ANTIGO, o que só sai do instante real (relógio de Natal daria 2,1% e 67,0%). Com o código NOVO, às 19:34 UTC: 2,2%
+     e 67,1%, o relógio de Natal (o antigo daria 2,6% e 67,2%).
+- **Efeito que o defeito teve:** das 21h à meia-noite de Natal, todo dia, a rodada do mês aceitava crédito datado de
+  amanhã (até 3 h antes) e gravava amanhã como fim do período. Na última noite do mês, a rodada do mês que fechava
+  reivindicava o mês seguinte em `mesesNoIntervalo` e mostrava um total de rodada inflado. O Panorama é por mês de crédito,
+  então novembro não ficou inflado: hoje está em R$ 372.937,71, reapurado pela carência desde 00h56 de Natal. Não achei
+  estrago duradouro. A tela Metas e o ritmo também ficavam 3 h adiantados.
+- **Ainda a ver:** a primeira noite com o código novo (02/12, 00:00–03:00 UTC). As rodadas de dezembro devem sair como
+  "2026-12-01..2026-12-01", e não "..2026-12-02".
 
 ### Fora do código (levado ao usuário em 01/12, decisão dele)
 

@@ -64,11 +64,12 @@ export function nowInAppTz(): Date {
  * Por que existe (auditoria da virada do ano, dezembro/2026): o fim da janela da rodada automática, o
  * limite "nunca aceitar data de crédito futura", o ritmo das metas, os alertas da importação e o ano/mês
  * padrão da tela Metas usavam `nowInAppTz()` desse jeito, o que só coincide com o relógio de parede
- * quando o processo roda em UTC (o Docker de produção roda). Com o servidor em outro fuso, tudo isso
- * ficava deslocado pela diferença de fuso: com TZ=America/Fortaleza, nas últimas 3 h de 31/12 a tela
- * Metas já abria em 2027 e a janela da rodada de dezembro terminava em 01/01, reivindicando janeiro em
- * `mesesNoIntervalo`. Em UTC o valor é idêntico ao de `nowInAppTz()` (travado por teste em
- * virada-de-ano.test.ts), então a produção não muda.
+ * quando o processo roda em UTC. A PRODUÇÃO NÃO RODA: o processo está num fuso UTC-3 (medido depois do
+ * deploy em 01/12/2026), e tudo isso ficava 3 h adiantado. Das 21h à meia-noite de Natal, a rodada do mês
+ * gravava AMANHÃ como fim do período e aceitava créditos datados de amanhã. Na última noite do mês, a
+ * rodada de novembro rodou como "01/11 a 01/12", reivindicando dezembro em `mesesNoIntervalo`, e o total
+ * dela foi de R$ 371.988,52 a R$ 378.709,55. E nas últimas 3 h de 31/12 a tela Metas abriria em 2027.
+ * Em UTC o valor é idêntico ao de `nowInAppTz()` (travado por teste em virada-de-ano.test.ts).
  *
  * Não usa `toZonedTime` + campos locais: perto de mudança de horário de verão do fuso do PROCESSO, uma
  * hora de parede do app pode não existir localmente e sair deslocada. `formatInTimeZone` não passa pelo

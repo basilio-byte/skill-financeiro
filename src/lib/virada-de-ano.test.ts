@@ -15,11 +15,12 @@ import { money } from "@/lib/money";
  * com o relógio REAL andando, sem que ninguém passe data nenhuma. Por isso os testes congelam o relógio
  * (`vi.useFakeTimers`) e chamam as funções SEM argumento, que é como a produção as chama.
  *
- * E em QUALQUER fuso do processo. A produção roda em UTC (Docker), mas até dezembro/2026 vários pontos só
- * funcionavam por causa disso: com TZ=America/Fortaleza, nas últimas 3 h de 31/12 a tela Metas abria em 2027,
- * a rodada de dezembro terminava em 01/01 (reivindicando janeiro em `mesesNoIntervalo`) e uma Data de Crédito
- * de 01/01 entrava como receita de dezembro. Ver `agoraNoRelogioDoApp` (dates.ts). Os fusos abaixo cobrem
- * UTC (produção), o do app, um com horário de verão atrás de UTC (o de quem desenvolve) e um à frente de UTC.
+ * E em QUALQUER fuso do processo. Até dezembro/2026 vários pontos só funcionavam com o servidor em UTC, e a
+ * produção roda num fuso UTC-3 (medido em 01/12/2026). Nas últimas 3 h de cada dia a rodada aceitava crédito
+ * datado de amanhã; na última noite de novembro ela rodou como "01/11 a 01/12", reivindicando dezembro em
+ * `mesesNoIntervalo`; e nas últimas 3 h de 31/12 a tela Metas abriria em 2027. Ver `agoraNoRelogioDoApp`
+ * (dates.ts). Os fusos abaixo cobrem UTC, o do app (o mesmo deslocamento da produção), um com horário de verão
+ * atrás de UTC (o de quem desenvolve) e um à frente de UTC.
  *
  * Cada arquivo de teste roda em processo próprio, então trocar `process.env.TZ` aqui não vaza para os outros.
  * O Node aplica a troca na hora; `delete process.env.TZ` NÃO volta ao fuso do sistema (medido), por isso o
@@ -45,7 +46,7 @@ afterAll(() => {
   process.env.TZ = FUSO_ORIGINAL;
 });
 
-describe("agoraNoRelogioDoApp: em UTC é idêntico ao valor de antes (a produção não muda)", () => {
+describe("agoraNoRelogioDoApp: em UTC é idêntico ao valor de antes (servidor em UTC não muda)", () => {
   beforeAll(() => {
     process.env.TZ = "UTC";
   });

@@ -1943,6 +1943,12 @@ O MCP conectou na claude.ai (cabeçalho `x-api-key`). `estado_do_sistema` mostro
   `lib/mcp/ferramentas/consulta.ts`, `lib/exportacao/metas.ts`, `app/(dashboard)/page.tsx` e
   `app/(dashboard)/metas/page.tsx`.
 - **Validação:** 136 testes novos em 5 fusos do servidor; com o defeito reinjetado falham 99 (todos fora de UTC); suíte
-  977 → 1.113 verde em 3 fusos; `tsc` e build ok. Não commitado.
+  977 → 1.113 verde em 3 fusos; `tsc` e build ok.
+- **Em produção (01/12, commit `929b321`, contêiner às 19:32 UTC):** a premissa "produção em UTC" estava ERRADA. O
+  processo roda num fuso UTC-3, então o defeito estava ativo: das 21h à meia-noite de Natal a rodada aceitava crédito de
+  amanhã, e na noite de 30/11 a rodada de novembro rodou como "01/11 a 01/12" (total da rodada R$ 378.709,55 contra
+  R$ 371.988,52). Com o código novo, o ritmo das metas saiu pelo relógio de Natal (2,2% e 67,1%; o antigo daria 2,6% e
+  67,2%). Novembro no Panorama está certo (R$ 372.937,71). A conferir: as rodadas de 02/12 entre 00:00 e 03:00 UTC devem
+  sair como "2026-12-01..2026-12-01".
 - **Pendências do usuário:** ClickUp sem dimensão de ano (sobrescreve os campos de 2026 a partir de 01/01/2027) e metas
   de 2027 não cadastradas.
